@@ -5,7 +5,7 @@
      * Version: 1.0.0
      * Author: Mian Rauf
      * Author URI: https://raufahmad.com/
-     * Requires Plugins: WooCommerce
+     * Requires Plugins: woocommerce
      */
     
     if (!defined('ABSPATH')) {
@@ -50,8 +50,8 @@
                     'args' => [
                         'amount' => ['required' => true],
                         'currency' => ['required' => true],
-                        'customer_email' => ['required' => false],
-                        'description' => ['required' => false],
+                        'customer_email' => ['optional' => false],
+                        'username' => ['optional' => false],
                         'idempotency_key' => ['required' => false],
                     ],
                 ]);
@@ -193,7 +193,7 @@
                 $amount = (float) $request->get_param('amount');
                 $currency = strtoupper(sanitize_text_field((string) $request->get_param('currency')));
                 $customer_email = sanitize_email((string) $request->get_param('customer_email'));
-                $description = sanitize_text_field((string) $request->get_param('description'));
+                // $username = sanitize_text_field((string) $request->get_param('username'));
                 $idempotency_key = sanitize_text_field((string) $request->get_param('idempotency_key'));
     
                 if ($amount <= 0) {
@@ -205,8 +205,13 @@
                 }
     
                 if ($customer_email !== '' && !is_email($customer_email)) {
-                    return new \WP_REST_Response(['error' => 'Invalid customer_email format.'], 400);
+                    // return new \WP_REST_Response(['error' => 'Please provide the customer email address.'], 400);
+                    $customer_email = '';
                 }
+                
+                // if ($username == '' || trim($username) == '') {
+                    // return new \WP_REST_Response(['error' => 'Please provude the customer name.'], 400);
+                // }
     
                 if ($idempotency_key !== '') {
                     $existing_order_id = $this->find_order_by_meta(self::META_IDEMPOTENCY_KEY, $idempotency_key);
@@ -226,9 +231,8 @@
                         $order->set_billing_email($customer_email);
                     }
     
-                    $fee_name = $description !== '' ? $description : __('Telegram Bot Payment', 'telegram-bot-payment-bridge');
                     $fee_item = new \WC_Order_Item_Fee();
-                    $fee_item->set_name($fee_name);
+                    // $fee_item->set_name($username);
                     $fee_item->set_amount($amount);
                     $fee_item->set_total($amount);
                     $fee_item->set_tax_class('');
